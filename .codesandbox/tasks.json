@@ -1,0 +1,26 @@
+{
+  "setupTasks": [
+    {
+      "name": "Install dependencies",
+      "command": "npm install"
+    }
+  ],
+  "tasks": {
+    "dev": {
+      "name": "Start dev server",
+      "command": "npm run dev",
+      "runAtStart": true,
+      "preview": {
+        "port": 5173
+      }
+    },
+    "test": {
+      "name": "Run tests",
+      "command": "npm test"
+    },
+    "build": {
+      "name": "Build app",
+      "command": "npm run build"
+    }
+  }
+}
