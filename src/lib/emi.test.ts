@@ -5,6 +5,8 @@ import {
   convertTenureValue,
   evaluateLoanForm,
   formatCurrency,
+  formatIndianShort,
+  formatLimitLabel,
   parseCurrency,
   parseNumericInput,
   parseTenureUnit,
@@ -174,5 +176,11 @@ describe("convertTenureValue and helpers", () => {
 
     expect(formatCurrency(-0, "USD", 2)).toBe("$0.00");
     expect(formatCurrency(500000, "INR", 0)).toContain("5,00,000");
+    expect(formatIndianShort(500)).toBeNull();
+    expect(formatIndianShort(50_000)).toBe("₹50 thousand");
+    expect(formatIndianShort(500_000)).toBe("₹5 lakh");
+    expect(formatIndianShort(1_250_000)).toBe("₹12.5 lakh");
+    expect(formatIndianShort(10_000_000)).toBe("₹1 crore");
+    expect(formatLimitLabel(1_000_000_000, "INR")).toBe("₹100 crore");
   });
 });

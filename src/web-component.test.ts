@@ -124,6 +124,23 @@ describe("<loan-emi-calculator> web component", () => {
 
     expect(el.shadowRoot?.querySelector("output.emi-figure")?.textContent).toContain("10,258.27");
     expect(el.shadowRoot?.textContent).toContain("1,15,495.94");
+    expect(el.shadowRoot?.textContent).toContain("₹5 lakh");
+    expect(el.shadowRoot?.textContent).toContain("about ₹6.15 lakh in total");
+    expect(el.shadowRoot?.textContent).not.toContain("Formula:");
+
+    const tenLakhBtn = queryButton(el.shadowRoot, 'button[aria-label="Set loan amount to 10 lakh rupees"]');
+    await act(async () => {
+      tenLakhBtn.click();
+    });
+    await flushUi();
+    expect(tenLakhBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(el.shadowRoot?.textContent).toContain("₹10 lakh");
+
+    const fiveLakhBtn = queryButton(el.shadowRoot, 'button[aria-label="Set loan amount to 5 lakh rupees"]');
+    await act(async () => {
+      fiveLakhBtn.click();
+    });
+    await flushUi();
 
     const latest = events[events.length - 1];
     expect(latest?.state.kind).toBe("ready");

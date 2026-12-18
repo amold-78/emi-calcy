@@ -4,11 +4,12 @@ A small loan EMI calculator built with React 19, TypeScript, and Vite, packaged 
 
 ## Features
 
-- Inputs for loan amount, annual interest rate (including `0%`), and tenure in years or months.
+- Inputs for loan amount, yearly interest rate (including `0%`), and repayment period in years or months.
+- Quick-pick amount buttons (`₹1L` to `₹50L` for INR) and Indian lakh/crore shorthand (`₹5 lakh`, `₹1.25 crore`) for readability.
 - Paired text inputs and range sliders with comma-grouped number support (`5,00,000` or `500,000`).
 - Inline and summary validation for empty, non-numeric, negative, fractional tenure, and out-of-range values.
-- Live outputs for monthly EMI, principal amount, total interest, total payable, and a principal vs. interest proportion bar.
-- Collapsible yearly amortization schedule.
+- Live outputs for monthly EMI, loan amount, total interest, total payable, and a where-your-money-goes proportion bar.
+- Collapsible year-by-year repayment table.
 - Explicit empty, loading (`loading` attribute), error, and ready states.
 - Light and dark themes synced with the custom element host attribute (`data-theme`).
 - Container-query layouts that reflow across narrow embeds, medium widths, and wide desktop containers.

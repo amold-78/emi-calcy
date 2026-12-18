@@ -118,6 +118,62 @@ export const CURRENCY_CONFIG = {
 
 export const CURRENCY_LIST: readonly CurrencyConfig[] = Object.values(CURRENCY_CONFIG);
 
+export interface AmountPreset {
+  value: string;
+  label: string;
+  accessibleLabel: string;
+}
+
+export const AMOUNT_PRESETS = {
+  INR: [
+    { value: "100000", label: "₹1L", accessibleLabel: "Set loan amount to 1 lakh rupees" },
+    { value: "500000", label: "₹5L", accessibleLabel: "Set loan amount to 5 lakh rupees" },
+    { value: "1000000", label: "₹10L", accessibleLabel: "Set loan amount to 10 lakh rupees" },
+    { value: "2500000", label: "₹25L", accessibleLabel: "Set loan amount to 25 lakh rupees" },
+    { value: "5000000", label: "₹50L", accessibleLabel: "Set loan amount to 50 lakh rupees" },
+  ],
+  USD: [
+    { value: "5000", label: "$5k", accessibleLabel: "Set loan amount to 5 thousand dollars" },
+    { value: "10000", label: "$10k", accessibleLabel: "Set loan amount to 10 thousand dollars" },
+    { value: "25000", label: "$25k", accessibleLabel: "Set loan amount to 25 thousand dollars" },
+    { value: "50000", label: "$50k", accessibleLabel: "Set loan amount to 50 thousand dollars" },
+    { value: "100000", label: "$100k", accessibleLabel: "Set loan amount to 100 thousand dollars" },
+  ],
+  EUR: [
+    { value: "5000", label: "€5k", accessibleLabel: "Set loan amount to 5 thousand euros" },
+    { value: "10000", label: "€10k", accessibleLabel: "Set loan amount to 10 thousand euros" },
+    { value: "25000", label: "€25k", accessibleLabel: "Set loan amount to 25 thousand euros" },
+    { value: "50000", label: "€50k", accessibleLabel: "Set loan amount to 50 thousand euros" },
+    { value: "100000", label: "€100k", accessibleLabel: "Set loan amount to 100 thousand euros" },
+  ],
+  GBP: [
+    { value: "5000", label: "£5k", accessibleLabel: "Set loan amount to 5 thousand pounds" },
+    { value: "10000", label: "£10k", accessibleLabel: "Set loan amount to 10 thousand pounds" },
+    { value: "25000", label: "£25k", accessibleLabel: "Set loan amount to 25 thousand pounds" },
+    { value: "50000", label: "£50k", accessibleLabel: "Set loan amount to 50 thousand pounds" },
+    { value: "100000", label: "£100k", accessibleLabel: "Set loan amount to 100 thousand pounds" },
+  ],
+} satisfies Record<CurrencyCode, readonly AmountPreset[]>;
+
+export function formatIndianShort(value: number): string | null {
+  if (!Number.isFinite(value) || value < 1_000) return null;
+  const trim = (num: number) => num.toFixed(2).replace(/\.?0+$/, "");
+  if (value >= 10_000_000) {
+    return `₹${trim(value / 10_000_000)} crore`;
+  }
+  if (value >= 100_000) {
+    return `₹${trim(value / 100_000)} lakh`;
+  }
+  return `₹${trim(value / 1_000)} thousand`;
+}
+
+export function formatLimitLabel(value: number, currency: CurrencyCode): string {
+  if (currency === "INR") {
+    return formatIndianShort(value) ?? formatCurrency(value, currency, 0);
+  }
+  return formatCurrency(value, currency, 0);
+}
+
 // Accepts plain numbers and Indian/Western comma grouping, rejecting scientific notation.
 const NUMERIC_PATTERN = /^[+-]?(?:\d{1,3}(?:,\d{2,3})*|\d+)(?:\.\d+)?$/;
 
@@ -184,7 +240,7 @@ export function validateAmount(raw: string, currency: CurrencyCode): { value: nu
     return { error: `Loan amount must be at least ${formatCurrency(LIMITS.minAmount, currency, 0)}.` };
   }
   if (value > LIMITS.maxAmount) {
-    return { error: `Loan amount cannot exceed ${formatCurrency(LIMITS.maxAmount, currency, 0)}.` };
+    return { error: `Loan amount cannot exceed ${formatLimitLabel(LIMITS.maxAmount, currency)}.` };
   }
   return { value };
 }
@@ -192,11 +248,11 @@ export function validateAmount(raw: string, currency: CurrencyCode): { value: nu
 export function validateRate(raw: string): { value: number } | { error: string } {
   const trimmed = raw.trim();
   if (trimmed === "") {
-    return { error: "Enter an annual interest rate (0% is allowed)." };
+    return { error: "Enter a yearly interest rate (0% is allowed)." };
   }
   const value = parseNumericInput(trimmed);
   if (value === null) {
-    return { error: "Enter a valid number for the annual interest rate." };
+    return { error: "Enter a valid number for the yearly interest rate." };
   }
   if (value < LIMITS.minRate) {
     return { error: "Interest rate cannot be negative." };
@@ -212,7 +268,7 @@ export function validateTenure(raw: string, unit: TenureUnit): { value: number }
   const unitLabel = unit === "years" ? "years" : "months";
   const max = getMaxTenure(unit);
   if (trimmed === "") {
-    return { error: `Enter a loan tenure in ${unitLabel}.` };
+    return { error: `Enter how many ${unitLabel} you will repay.` };
   }
   const value = parseNumericInput(trimmed);
   if (value === null) {

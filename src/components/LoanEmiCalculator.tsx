@@ -7,10 +7,12 @@ import {
   useState,
 } from "react";
 import {
+  AMOUNT_PRESETS,
   type CalculationState,
   CURRENCY_CONFIG,
   CURRENCY_LIST,
   type CurrencyCode,
+  LIMITS,
   type LoanFormInput,
   type TenureUnit,
   type ThemeMode,
@@ -18,6 +20,8 @@ import {
   convertTenureValue,
   evaluateLoanForm,
   formatCurrency,
+  formatIndianShort,
+  formatLimitLabel,
   formatPercent,
   formatTenureSummary,
   getMaxTenure,
@@ -151,6 +155,7 @@ export function LoanEmiCalculator({
   }, [activeTheme, calcState, form, loading, onStateChange]);
 
   const currencyCfg = CURRENCY_CONFIG[form.currency];
+  const amountPresets = AMOUNT_PRESETS[form.currency];
   const maxTenure = getMaxTenure(form.tenureUnit);
   const tenureUnitLabel = form.tenureUnit === "years" ? "years" : "months";
 
@@ -170,6 +175,10 @@ export function LoanEmiCalculator({
   };
 
   const parsedAmount = parseNumericInput(form.amount);
+  const amountInWords =
+    form.currency === "INR" && parsedAmount !== null && parsedAmount <= LIMITS.maxAmount
+      ? formatIndianShort(parsedAmount)
+      : null;
   const amountSliderValue =
     parsedAmount !== null
       ? clamp(parsedAmount, currencyCfg.sliderMin, currencyCfg.sliderMax)
@@ -294,7 +303,7 @@ export function LoanEmiCalculator({
         <div className="calc-title-group">
           <h2 className="calc-title">Loan EMI calculator</h2>
           <p className="calc-subtitle">
-            Reducing-balance monthly payment and total interest
+            Check your monthly payment and total interest
           </p>
         </div>
 
@@ -362,7 +371,7 @@ export function LoanEmiCalculator({
                   Loan amount
                 </label>
                 <span className="field-hint">
-                  {currencyCfg.symbol}1 to {formatCurrency(1_000_000_000, form.currency, 0)}
+                  {currencyCfg.symbol}1 to {formatLimitLabel(LIMITS.maxAmount, form.currency)}
                 </span>
               </div>
               <div className="input-wrap">
@@ -388,6 +397,30 @@ export function LoanEmiCalculator({
                   onBlur={() => setTouched((prev) => ({ ...prev, amount: true }))}
                 />
               </div>
+              {amountInWords && !showFieldError.amount && (
+                <p className="amount-words">{amountInWords}</p>
+              )}
+              <div className="preset-row" role="group" aria-label="Quick pick loan amount">
+                {amountPresets.map((preset) => {
+                  const isActive = parsedAmount === Number(preset.value);
+                  return (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      className={isActive ? "preset-btn is-active" : "preset-btn"}
+                      aria-label={preset.accessibleLabel}
+                      aria-pressed={isActive}
+                      disabled={loading}
+                      onClick={() => {
+                        updateField("amount", preset.value);
+                        setTouched((prev) => ({ ...prev, amount: true }));
+                      }}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
               <div className="slider-wrap">
                 <input
                   type="range"
@@ -405,8 +438,8 @@ export function LoanEmiCalculator({
                 />
               </div>
               <div className="range-scale" aria-hidden="true">
-                <span>{formatCurrency(currencyCfg.sliderMin, form.currency, 0)}</span>
-                <span>{formatCurrency(currencyCfg.sliderMax, form.currency, 0)}</span>
+                <span>{formatLimitLabel(currencyCfg.sliderMin, form.currency)}</span>
+                <span>{formatLimitLabel(currencyCfg.sliderMax, form.currency)}</span>
               </div>
               {showFieldError.amount && (
                 <p id={amountErrId} className="field-error" role="alert">
@@ -419,7 +452,7 @@ export function LoanEmiCalculator({
             <div className="field">
               <div className="field-head">
                 <label htmlFor={rateId} className="field-label">
-                  Interest rate (p.a.)
+                  Interest rate per year
                 </label>
                 <span className="field-hint">0% to 100%</span>
               </div>
@@ -477,7 +510,7 @@ export function LoanEmiCalculator({
             <div className="field">
               <div className="field-head">
                 <label htmlFor={tenureId} className="field-label">
-                  Loan tenure
+                  Repayment period
                 </label>
                 <span className="field-hint">
                   1 to {maxTenure} {tenureUnitLabel}
@@ -593,7 +626,7 @@ export function LoanEmiCalculator({
             aria-controls={scheduleId}
             onClick={() => setScheduleOpen((open) => !open)}
           >
-            <span>Yearly amortization schedule</span>
+            <span>Year-by-year repayment table</span>
             <span className="schedule-meta">
               <span>
                 {Math.ceil(calcState.result.months / 12)}{" "}
@@ -609,15 +642,15 @@ export function LoanEmiCalculator({
             <div id={scheduleId} className="schedule-scroll">
               <table className="schedule-table">
                 <caption className="sr-only">
-                  Yearly principal paid, interest paid, total paid, and remaining loan balance
+                  Year-by-year loan repaid, interest paid, total paid, and balance left
                 </caption>
                 <thead>
                   <tr>
                     <th scope="col">Year</th>
-                    <th scope="col">Principal paid</th>
+                    <th scope="col">Loan repaid</th>
                     <th scope="col">Interest paid</th>
                     <th scope="col">Total paid</th>
-                    <th scope="col">Ending balance</th>
+                    <th scope="col">Balance left</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -671,7 +704,7 @@ function renderOutput(
           <div className="ledger-rule-double" style={{ width: "100%" }} aria-hidden="true" />
           <h3 className="state-heading">No loan figures yet</h3>
           <p className="state-copy">
-            Enter a loan amount, annual interest rate, and tenure to see your monthly EMI and total interest.
+            Enter your loan amount, yearly interest rate, and repayment period to see your monthly EMI and total interest.
           </p>
           <button
             type="button"
@@ -708,72 +741,67 @@ function renderOutput(
 
     case "ready": {
       const { result } = state;
+      const totalShort =
+        currency === "INR" ? formatIndianShort(result.totalPayment) : null;
       return (
-        <>
-          <div>
-            <div className="ledger-rule-double" aria-hidden="true" />
-            <p className="output-heading">Monthly EMI</p>
-            <output className="emi-figure">
-              {formatCurrency(result.monthlyEmi, currency)}
-            </output>
-            <p className="emi-caption">
-              For {formatTenureSummary(result.months)} at {result.annualRate}% per year
-            </p>
+        <div>
+          <div className="ledger-rule-double" aria-hidden="true" />
+          <p className="output-heading">Monthly EMI</p>
+          <output className="emi-figure">
+            {formatCurrency(result.monthlyEmi, currency)}
+          </output>
+          <p className="emi-caption">
+            For {formatTenureSummary(result.months)} at {result.annualRate}% per year
+            {totalShort ? `, about ${totalShort} in total` : ""}
+          </p>
 
-            <dl className="breakdown-list">
-              <div className="breakdown-row">
-                <dt>Principal amount</dt>
-                <dd>{formatCurrency(result.principal, currency)}</dd>
-              </div>
-              <div className="breakdown-row is-interest">
-                <dt>Total interest</dt>
-                <dd>{formatCurrency(result.totalInterest, currency)}</dd>
-              </div>
-              <div className="breakdown-row is-total">
-                <dt>Total payable</dt>
-                <dd>{formatCurrency(result.totalPayment, currency)}</dd>
-              </div>
-            </dl>
+          <dl className="breakdown-list">
+            <div className="breakdown-row">
+              <dt>Loan amount</dt>
+              <dd>{formatCurrency(result.principal, currency)}</dd>
+            </div>
+            <div className="breakdown-row is-interest">
+              <dt>Total interest</dt>
+              <dd>{formatCurrency(result.totalInterest, currency)}</dd>
+            </div>
+            <div className="breakdown-row is-total">
+              <dt>Total you pay</dt>
+              <dd>{formatCurrency(result.totalPayment, currency)}</dd>
+            </div>
+          </dl>
 
-            <div className="share-block">
-              <p className="share-title">
-                Principal vs. interest share of total payment
-              </p>
-              <div
-                className="share-bar"
-                role="img"
-                aria-label={`Principal ${formatPercent(result.principalShare)}, interest ${formatPercent(result.interestShare)}`}
-              >
-                {result.principalShare > 0 && (
-                  <div
-                    className="share-segment is-principal"
-                    style={{ width: `${result.principalShare}%` }}
-                  />
-                )}
-                {result.interestShare > 0 && (
-                  <div
-                    className="share-segment is-interest"
-                    style={{ width: `${result.interestShare}%` }}
-                  />
-                )}
-              </div>
-              <div className="share-legend">
-                <span className="legend-item">
-                  <span className="legend-swatch is-principal" aria-hidden="true" />
-                  <span>Principal {formatPercent(result.principalShare)}</span>
-                </span>
-                <span className="legend-item">
-                  <span className="legend-swatch is-interest" aria-hidden="true" />
-                  <span>Interest {formatPercent(result.interestShare)}</span>
-                </span>
-              </div>
+          <div className="share-block">
+            <p className="share-title">Where your money goes</p>
+            <div
+              className="share-bar"
+              role="img"
+              aria-label={`Loan amount ${formatPercent(result.principalShare)}, interest ${formatPercent(result.interestShare)}`}
+            >
+              {result.principalShare > 0 && (
+                <div
+                  className="share-segment is-principal"
+                  style={{ width: `${result.principalShare}%` }}
+                />
+              )}
+              {result.interestShare > 0 && (
+                <div
+                  className="share-segment is-interest"
+                  style={{ width: `${result.interestShare}%` }}
+                />
+              )}
+            </div>
+            <div className="share-legend">
+              <span className="legend-item">
+                <span className="legend-swatch is-principal" aria-hidden="true" />
+                <span>Loan amount {formatPercent(result.principalShare)}</span>
+              </span>
+              <span className="legend-item">
+                <span className="legend-swatch is-interest" aria-hidden="true" />
+                <span>Interest {formatPercent(result.interestShare)}</span>
+              </span>
             </div>
           </div>
-
-          <p className="formula-note">
-            Formula: P &times; r &times; (1 + r)<sup>n</sup> / ((1 + r)<sup>n</sup> &minus; 1), where r is the monthly rate and n is total months. When rate is 0%, EMI equals P / n.
-          </p>
-        </>
+        </div>
       );
     }
 

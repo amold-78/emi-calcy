@@ -118,7 +118,7 @@ function DemoApp() {
       <header className="page-header">
         <h1>Loan EMI calculator</h1>
         <p className="page-lead">
-          React-powered Shadow DOM web component (<code>&lt;loan-emi-calculator&gt;</code>) for monthly payment, total interest, and yearly amortization.
+          Check your monthly EMI, total interest, and year-by-year balance for a home, car, or personal loan.
         </p>
       </header>
 

@@ -9,6 +9,7 @@ export {
   registerLoanEmiCalculator,
 } from "./web-component";
 export {
+  AMOUNT_PRESETS,
   CURRENCY_CONFIG,
   CURRENCY_LIST,
   LIMITS,
@@ -17,6 +18,8 @@ export {
   convertTenureValue,
   evaluateLoanForm,
   formatCurrency,
+  formatIndianShort,
+  formatLimitLabel,
   formatPercent,
   formatTenureSummary,
   getMaxTenure,
@@ -29,6 +32,7 @@ export {
   validateLoanForm,
   validateRate,
   validateTenure,
+  type AmountPreset,
   type CalculationState,
   type CurrencyCode,
   type CurrencyConfig,
